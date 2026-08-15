@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistem Laporan Serah Terima Resepsionis</title>
+<style>
+  :root{
+    --merah: #C8102E;
+    --merah-gelap: #9c0c22;
+    --biru: #1f3a63;
+    --biru-terang: #2c5288;
+    --abu: #6b7280;
+    --abu-muda: #f4f5f7;
+    --putih: #ffffff;
+    --border: #d9dde3;
+    --text: #1f2430;
+    --radius: 6px;
+    --shadow: 0 2px 10px rgba(0,0,0,0.06);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--abu-muda);
+    color:var(--text);
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    line-height:1.5;
+    padding-bottom:90px;
+  }
+
+  /* ===== HEADER ===== */
+  .app-header{
+    background:var(--biru);
+    color:var(--putih);
+    padding:16px 24px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:12px;
+    border-bottom:4px solid var(--merah);
+  }
+  .brand{ display:flex; align-items:center; gap:14px; }
+  .brand img{ height:52px; width:52px; object-fit:contain; background:var(--putih); border-radius:4px; padding:4px; }
+  .brand-text h1{ margin:0; font-size:1.15rem; font-weight:700; letter-spacing:.3px; }
+  .brand-text span{ font-size:.8rem; opacity:.85; }
+  .datebox{ text-align:right; background:rgba(255,255,255,0.08); padding:8px 14px; border-radius:var(--radius); min-width:230px; }
+  .datebox .datestr{ font-weight:600; font-size:1rem; }
+  .datebox .date-controls{ margin-top:6px; display:flex; gap:6px; justify-content:flex-end; align-items:center; }
+  .datebox input[type="date"]{ padding:4px 6px; border-radius:4px; border:none; font-size:.82rem; }
+  .datebox .edit-note-btn{ background:var(--merah); color:#fff; border:none; padding:4px 8px; border-radius:4px; font-size:.75rem; cursor:pointer; }
+  .keterangan-text{ width:100%; margin-top:6px; font-size:.78rem; padding:4px 6px; border-radius:4px; border:none; resize:none; display:none; }
+
+  /* ===== CONTAINER ===== */
+  .container{ max-width:1000px; margin:22px auto; padding:0 16px; }
+  .card{ background:var(--putih); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); padding:20px; margin-bottom:22px; }
+  .card h2{ margin:0 0 14px 0; font-size:1.05rem; color:var(--biru); border-left:4px solid var(--merah); padding-left:10px; }
+
+  .readonly-banner{ background:#fdecec; border:1px solid var(--merah); color:var(--merah-gelap); padding:8px 12px; border-radius:var(--radius); font-size:.85rem; margin-bottom:14px; font-weight:600; }
+
+  /* ===== TABLE ===== */
+  table.laporan-table{ width:100%; border-collapse:collapse; }
+  table.laporan-table th{ background:var(--biru); color:#fff; padding:10px; font-size:.85rem; text-align:left; }
+  table.laporan-table th:first-child{ width:120px; }
+  table.laporan-table th:last-child{ width:70px; text-align:center;}
+  table.laporan-table td{ padding:8px; border-bottom:1px solid var(--border); vertical-align:top; }
+  table.laporan-table input[type="time"]{ width:100%; padding:7px; border:1px solid var(--border); border-radius:4px; font-size:.9rem; }
+  table.laporan-table textarea{ width:100%; min-height:54px; padding:7px; border:1px solid var(--border); border-radius:4px; font-size:.9rem; font-family:inherit; resize:vertical; }
+  table.laporan-table textarea.drag-over{ border-color: var(--biru); background:#eef4ff; outline:2px dashed var(--biru); outline-offset:-2px; }
+  .row-del-btn{ background:none; border:1px solid var(--merah); color:var(--merah); border-radius:4px; width:30px; height:30px; cursor:pointer; font-weight:bold; line-height:1; }
+  .row-del-btn:hover{ background:var(--merah); color:#fff; }
+  .row-del-btn:disabled{ opacity:.35; cursor:not-allowed; }
+  .table-actions{ margin-top:12px; display:flex; gap:10px; }
+
+  /* ===== FOTO PADA BARIS LAPORAN ===== */
+  .photo-cell{ text-align:center; }
+  .photo-upload-btn{ background:#fff; border:1px dashed var(--biru); color:var(--biru); border-radius:4px; padding:6px 8px; font-size:.72rem; cursor:pointer; width:100%; }
+  .photo-upload-btn:hover{ background:var(--abu-muda); }
+  .photo-thumb-wrap{ position:relative; display:inline-block; }
+  .photo-thumb{ width:70px; height:70px; object-fit:cover; border-radius:4px; border:1px solid var(--border); cursor:zoom-in; display:block; }
+  .photo-remove-btn{ position:absolute; top:-6px; right:-6px; background:var(--merah); color:#fff; border:2px solid #fff; border-radius:50%; width:20px; height:20px; font-size:.7rem; line-height:1; cursor:pointer; padding:0; }
+  .activity-photo{ width:60px; height:60px; object-fit:cover; border-radius:4px; border:1px solid var(--border); margin-top:4px; }
+
+  /* ===== LIGHTBOX FOTO ===== */
+  .photo-lightbox{ display:none; position:fixed; inset:0; background:rgba(0,0,0,.8); z-index:300; align-items:center; justify-content:center; padding:20px; cursor:zoom-out; }
+  .photo-lightbox.active{ display:flex; }
+  .photo-lightbox img{ max-width:100%; max-height:90vh; border-radius:6px; box-shadow:0 8px 30px rgba(0,0,0,.5); }
+
+  /* ===== BUTTONS ===== */
+  .btn{ border:none; border-radius:var(--radius); padding:9px 16px; font-size:.88rem; cursor:pointer; font-weight:600; transition:opacity .15s ease; }
+  .btn:hover{ opacity:.88; }
+  .btn:disabled{ opacity:.4; cursor:not-allowed; }
+  .btn-primary{ background:var(--biru); color:#fff; }
+  .btn-danger{ background:var(--merah); color:#fff; }
+  .btn-outline{ background:#fff; color:var(--biru); border:1px solid var(--biru); }
+  .btn-outline-red{ background:#fff; color:var(--merah); border:1px solid var(--merah); }
+  .btn-save{ background:var(--merah); color:#fff; font-size:1rem; padding:12px 30px; }
+
+  /* ===== SIGNATURE ===== */
+  .sign-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  .sign-box{ border:1px solid var(--border); border-radius:var(--radius); padding:10px; text-align:center; }
+  .sign-box h3{ margin:0 0 8px 0; font-size:.9rem; color:var(--biru); }
+  .sign-name-input{ width:100%; padding:7px 8px; margin-bottom:8px; border:1px solid var(--border); border-radius:4px; font-size:.85rem; font-family:inherit; }
+  .sign-name-input:focus{ outline:none; border-color:var(--biru); }
+  .sign-box canvas{ width:100%; height:150px; border:1px dashed var(--merah); border-radius:4px; touch-action:none; background:#fff; }
+  .sign-btns{ display:flex; gap:6px; margin-top:8px; justify-content:center; }
+  .sign-btns .btn{ padding:6px 10px; font-size:.75rem; }
+  .sign-name-label{ margin-top:6px; font-size:.75rem; color:var(--abu); border-top:1px dashed var(--border); padding-top:4px; }
+
+  /* ===== FOOTER ACTIONS ===== */
+  .footer-actions{ display:flex; justify-content:center; gap:14px; margin-top:6px; }
+
+  /* ===== FLOATING BUTTON ===== */
+  .fab{ position:fixed; right:22px; bottom:22px; background:var(--biru); color:#fff; border:none; border-radius:30px; padding:14px 22px; font-weight:700; box-shadow:0 4px 14px rgba(0,0,0,0.25); cursor:pointer; font-size:.9rem; z-index:50; border:2px solid var(--merah); }
+
+  /* ===== MODAL ===== */
+  .modal-overlay{ display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:100; align-items:flex-start; justify-content:center; padding:30px 12px; overflow-y:auto; }
+  .modal-overlay.active{ display:flex; }
+  .modal-box{ background:#fff; border-radius:var(--radius); max-width:900px; width:100%; padding:20px; box-shadow:0 8px 30px rgba(0,0,0,0.3); border-top:5px solid var(--merah); }
+  .modal-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+  .modal-head h2{ margin:0; color:var(--biru); }
+  .close-x{ background:none; border:none; font-size:1.4rem; cursor:pointer; color:var(--merah); line-height:1; }
+
+  /* ===== FILTER / SEARCH BOX ===== */
+  .filter-box{ background:var(--abu-muda); border:1px solid var(--border); border-radius:var(--radius); padding:14px; margin-bottom:16px; }
+  .filter-box h3{ margin:0 0 10px 0; font-size:.9rem; color:var(--biru); }
+  .filter-row{ display:flex; gap:12px; flex-wrap:wrap; align-items:end; }
+  .filter-field{ display:flex; flex-direction:column; gap:4px; flex:1; min-width:140px; }
+  .filter-field label{ font-size:.75rem; color:var(--abu); font-weight:600; }
+  .filter-field input[type="date"], .filter-field input[type="text"], .filter-field select{ padding:8px; border:1px solid var(--border); border-radius:4px; font-size:.85rem; font-family:inherit; background:#fff; }
+  .filter-btns{ flex-direction:row; gap:8px; flex:0 0 auto; }
+  .filter-hint{ margin:8px 0 0 0; font-size:.75rem; color:var(--abu); }
+  mark{ background:#ffe08a; color:inherit; padding:0 2px; border-radius:2px; }
+
+  .history-list{ width:100%; border-collapse:collapse; }
+  .history-list th{ background:var(--abu-muda); text-align:left; padding:8px; font-size:.8rem; border-bottom:2px solid var(--border); color:var(--biru); }
+  .history-list td{ padding:8px; border-bottom:1px solid var(--border); font-size:.85rem; }
+  .history-list tr{ cursor:pointer; }
+  .history-list tr:hover td{ background:#fbeeee; }
+  .status-pill{ display:inline-block; padding:2px 10px; border-radius:20px; font-size:.72rem; font-weight:700; }
+  .status-today{ background:#e8f3ff; color:var(--biru); }
+  .status-done{ background:#eef1f3; color:var(--abu); }
+  .empty-state{ text-align:center; padding:30px; color:var(--abu); font-size:.9rem; }
+
+  .view-signs{ display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:10px; }
+  .view-signs div{ border:1px solid var(--border); border-radius:4px; padding:8px; text-align:center; }
+  .view-signs img{ width:100%; height:110px; object-fit:contain; }
+  .view-signs .lbl{ font-size:.75rem; color:var(--abu); margin-top:4px; }
+
+  .toast{ position:fixed; top:20px; left:50%; transform:translateX(-50%); background:var(--biru); color:#fff; padding:12px 22px; border-radius:var(--radius); box-shadow:0 4px 14px rgba(0,0,0,.3); z-index:200; border-left:5px solid var(--merah); font-size:.9rem; display:none; }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width:760px){
+    .sign-grid{ grid-template-columns:1fr; }
+    .view-signs{ grid-template-columns:1fr; }
+    .app-header{ flex-direction:column; align-items:flex-start; }
+    .datebox{ text-align:left; width:100%; }
+    .datebox .date-controls{ justify-content:flex-start; }
+    .filter-row{ flex-direction:column; align-items:stretch; }
+    .filter-btns{ flex-direction:row; }
+  }
+
+  /* ===== PRINT ===== */
+  @media print{
+    body{ background:#fff; padding:0; }
+    .fab, .footer-actions, .table-actions, .row-del-btn, .sign-btns,
+    .modal-overlay, .toast, .app-header .date-controls, .readonly-banner{
+      display:none !important;
+    }
+    .app-header{ border-bottom:3px solid #C8102E; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .card{ box-shadow:none; border:1px solid #999; break-inside:avoid; }
+    .container{ max-width:100%; margin:0; padding:0; }
+    table.laporan-table th{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    @page{ size:A4; margin:14mm; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<header class="app-header">
+  <div class="brand">
+    <img src="logo.png" alt="Logo Perusahaan" onerror="this.style.opacity=0.15">
+    <div class="brand-text">
+      <h1 id="ptName" contenteditable="true" title="Klik untuk mengedit nama PT">PT. Niaga Manajemen Citra</h1>
+      <span>Sistem Laporan Serah Terima Tugas</span>
+    </div>
+  </div>
+  <div class="datebox">
+    <div class="datestr" id="displayDate">-</div>
+    <div class="date-controls">
+      <input type="date" id="dateInput">
+      <button class="edit-note-btn" id="toggleNoteBtn" type="button">Catatan</button>
+    </div>
+    <textarea class="keterangan-text" id="keteranganText" rows="2" placeholder="Keterangan tambahan (opsional)..."></textarea>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ===== BANNER READONLY ===== -->
+  <div class="readonly-banner" id="readonlyBanner" style="display:none;">
+    Laporan ini hanya dapat dilihat / dicetak (Read Only) karena bukan laporan hari ini.
+  </div>
+
+  <!-- ===== FORM LAPORAN ===== -->
+  <section class="card">
+    <h2>Form Laporan Kegiatan</h2>
+    <table class="laporan-table" id="laporanTable">
+      <thead>
+        <tr>
+          <th>Waktu</th>
+          <th>Isi Laporan</th>
+          <th style="width:130px;">Foto</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="laporanBody"></tbody>
+    </table>
+    <div class="table-actions">
+      <button class="btn btn-outline" id="addRowBtn" type="button">+ Tambah Baris</button>
+    </div>
+  </section>
+
+  <!-- ===== FORM TANDA TANGAN ===== -->
+  <section class="card">
+    <h2>Tanda Tangan Digital</h2>
+    <div class="sign-grid" id="signGrid">
+      <div class="sign-box" data-role="resepsionis1">
+        <h3>Resepsionis 1</h3>
+        <input type="text" class="sign-name-input" placeholder="Nama Resepsionis 1">
+        <canvas></canvas>
+        <div class="sign-btns">
+          <button class="btn btn-outline-red" type="button" data-action="undo">Ulangi</button>
+          <button class="btn btn-danger" type="button" data-action="clear">Clear</button>
+        </div>
+        <div class="sign-name-label">Nama &amp; tanda tangan Resepsionis 1</div>
+      </div>
+      <div class="sign-box" data-role="security">
+        <h3>Security</h3>
+        <input type="text" class="sign-name-input" placeholder="Nama Security">
+        <canvas></canvas>
+        <div class="sign-btns">
+          <button class="btn btn-outline-red" type="button" data-action="undo">Ulangi</button>
+          <button class="btn btn-danger" type="button" data-action="clear">Clear</button>
+        </div>
+        <div class="sign-name-label">Nama &amp; tanda tangan Security</div>
+      </div>
+      <div class="sign-box" data-role="resepsionis2">
+        <h3>Resepsionis 2</h3>
+        <input type="text" class="sign-name-input" placeholder="Nama Resepsionis 2">
+        <canvas></canvas>
+        <div class="sign-btns">
+          <button class="btn btn-outline-red" type="button" data-action="undo">Ulangi</button>
+          <button class="btn btn-danger" type="button" data-action="clear">Clear</button>
+        </div>
+        <div class="sign-name-label">Nama &amp; tanda tangan Resepsionis 2</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== FOOTER ACTIONS ===== -->
+  <div class="footer-actions">
+    <button class="btn btn-save" id="saveBtn" type="button">💾 Simpan Laporan</button>
+    <button class="btn btn-outline" id="printBtn" type="button">🖨️ Cetak</button>
+  </div>
+
+</div>
+
+<!-- ===== FLOATING BUTTON ===== -->
+<button class="fab" id="openHistoryBtn" type="button">📋 Transaksi Laporan</button>
+
+<!-- ===== MODAL: HISTORY LIST ===== -->
+<div class="modal-overlay" id="historyModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2>Transaksi Laporan</h2>
+      <button class="close-x" id="closeHistoryBtn" type="button">✕</button>
+    </div>
+
+    <div class="filter-box">
+      <h3>🔍 Cari Laporan</h3>
+      <div class="filter-row">
+        <div class="filter-field" style="flex:1.5;">
+          <label>Kata Kunci</label>
+          <input type="text" id="filterKeyword" placeholder="mis. visitor, tamu, paket...">
+        </div>
+        <div class="filter-field">
+          <label>Dari Tanggal</label>
+          <input type="date" id="filterStart">
+        </div>
+        <div class="filter-field">
+          <label>Sampai Tanggal</label>
+          <input type="date" id="filterEnd">
+        </div>
+        <div class="filter-field filter-btns">
+          <button class="btn btn-primary" id="filterSearchBtn" type="button">Cari</button>
+          <button class="btn btn-outline" id="filterResetBtn" type="button">Reset</button>
+        </div>
+      </div>
+      <p class="filter-hint">Tips: ketik kata kunci (mis. "visitor") untuk menemukan semua laporan yang menyebutkan kata itu, dari tanggal berapa pun. Bisa dikombinasikan dengan rentang tanggal, atau isi "Dari" &amp; "Sampai" dengan tanggal yang sama untuk mencari satu hari tertentu.</p>
+    </div>
+
+    <div class="filter-box">
+      <h3>🖨️ Cetak Berdasarkan Periode</h3>
+      <div class="filter-row">
+        <div class="filter-field">
+          <label>Periode</label>
+          <select id="printPeriodType">
+            <option value="harian">Harian</option>
+            <option value="mingguan">Mingguan</option>
+            <option value="bulanan">Bulanan</option>
+            <option value="tahunan">Tahunan</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label>Tanggal Acuan</label>
+          <input type="date" id="printAnchorDate">
+        </div>
+        <div class="filter-field filter-btns">
+          <button class="btn btn-save" id="printPeriodBtn" type="button">Cetak Periode</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="historyListWrap">
+      <table class="history-list">
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>Hari</th>
+            <th>Jumlah Aktivitas</th>
+            <th>Cuplikan</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+      <div class="empty-state" id="emptyState" style="display:none;">Belum ada laporan tersimpan.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL: VIEW REPORT ===== -->
+<div class="modal-overlay" id="viewModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 id="viewTitle">Detail Laporan</h2>
+      <button class="close-x" id="closeViewBtn" type="button">✕</button>
+    </div>
+    <div id="viewContent"></div>
+  </div>
+</div>
+
+<div class="photo-lightbox" id="photoLightbox">
+  <img id="photoLightboxImg" src="" alt="Foto laporan">
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= UTIL ================= */
+const HARI = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+const BULAN = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+const STORAGE_KEY = "laporan_serah_terima_data_v2";
+
+function todayISO(){
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const day = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+function formatTanggalIndo(isoDate){
+  const [y,m,d] = isoDate.split('-').map(Number);
+  const dateObj = new Date(y, m-1, d);
+  const hari = HARI[dateObj.getDay()];
+  const bulan = BULAN[m-1];
+  return { text: `${hari}, ${d} ${bulan} ${y}`, hari };
+}
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  setTimeout(()=>{ t.style.display = 'none'; }, 2200);
+}
+function uid(){
+  return 'r_' + Date.now() + '_' + Math.random().toString(36).slice(2,8);
+}
+
+/* ================= "API" LOKAL (localStorage) ================= */
+function loadAllReports(){
+  try{
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+  }catch(e){ return []; }
+}
+function saveAllReports(arr){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+}
+
+function buildSnippet(activities, keterangan, keyword){
+  const needle = keyword.toLowerCase();
+  for(const a of activities){
+    const text = a.text || '';
+    if(text && text.toLowerCase().includes(needle)){
+      const prefix = a.time ? `[${a.time}] ` : '';
+      return prefix + text.slice(0, 120) + (text.length > 120 ? '...' : '');
+    }
+  }
+  if(keterangan && keterangan.toLowerCase().includes(needle)){
+    return 'Catatan: ' + keterangan.slice(0, 120) + (keterangan.length > 120 ? '...' : '');
+  }
+  return '';
+}
+
+async function apiSave(payload){
+  let data = loadAllReports();
+  const now = new Date().toISOString();
+
+  const clean = (payload.activities || []).filter(a => (a.time || (a.text||'').trim() || a.photo));
+  if(clean.length === 0){
+    return { ok:false, error:'Isi minimal satu baris laporan.' };
+  }
+
+  let existing = payload.id ? data.find(r => r.id === payload.id) : null;
+  if(!existing){
+    existing = data.find(r => r.date === payload.date);
+  }
+
+  if(existing){
+    existing.date = payload.date;
+    existing.hari = payload.hari;
+    existing.ptName = payload.ptName;
+    existing.keterangan = payload.keterangan;
+    existing.activities = clean;
+    existing.signatures = payload.signatures;
+    existing.updatedAt = now;
+    saveAllReports(data);
+    return { ok:true, id: existing.id, mode:'update' };
+  }else{
+    const newReport = {
+      id: uid(),
+      date: payload.date,
+      hari: payload.hari,
+      ptName: payload.ptName,
+      keterangan: payload.keterangan,
+      activities: clean,
+      signatures: payload.signatures,
+      status: 'Selesai',
+      createdAt: now,
+      updatedAt: now
+    };
+    data.push(newReport);
+    saveAllReports(data);
+    return { ok:true, id: newReport.id, mode:'insert' };
+  }
+}
+
+async function apiList(filters = {}){
+  let data = loadAllReports();
+  const { start, end, q } = filters;
+
+  if(start) data = data.filter(r => r.date >= start);
+  if(end) data = data.filter(r => r.date <= end);
+  if(q && q.trim()){
+    const needle = q.trim().toLowerCase();
+    data = data.filter(r => {
+      const inActivities = (r.activities||[]).some(a => (a.text||'').toLowerCase().includes(needle));
+      const inKeterangan = (r.keterangan||'').toLowerCase().includes(needle);
+      return inActivities || inKeterangan;
+    });
+  }
+
+  data = data.slice().sort((a,b) => b.date.localeCompare(a.date) || (b.createdAt||'').localeCompare(a.createdAt||''));
+
+  const today = todayISO();
+  const out = data.map(r => {
+    const isToday = r.date === today;
+    return {
+      id: r.id,
+      date: r.date,
+      hari: r.hari,
+      jumlah: (r.activities||[]).length,
+      isToday,
+      statusLabel: isToday ? 'Hari Ini (Dapat Diedit)' : 'Selesai (Read Only)',
+      snippet: (q && q.trim()) ? buildSnippet(r.activities||[], r.keterangan||'', q.trim()) : ''
+    };
+  });
+
+  return { ok:true, data: out };
+}
+
+async function apiGet(id){
+  const data = loadAllReports();
+  const r = data.find(x => x.id === id);
+  if(!r) return { ok:false, error:'Laporan tidak ditemukan.' };
+  const today = todayISO();
+  return {
+    ok:true,
+    data: {
+      id: r.id,
+      date: r.date,
+      hari: r.hari,
+      ptName: r.ptName,
+      keterangan: r.keterangan,
+      activities: r.activities || [],
+      signatures: r.signatures || {},
+      status: r.status,
+      isToday: r.date === today
+    }
+  };
+}
+
+async function apiRange(start, end){
+  let data = loadAllReports();
+  data = data.filter(r => r.date >= start && r.date <= end);
+  data = data.slice().sort((a,b) => a.date.localeCompare(b.date));
+  const today = todayISO();
+  const out = data.map(r => ({
+    id: r.id,
+    date: r.date,
+    hari: r.hari,
+    ptName: r.ptName,
+    keterangan: r.keterangan,
+    activities: r.activities || [],
+    signatures: r.signatures || {},
+    status: r.status,
+    isToday: r.date === today
+  }));
+  return { ok:true, data: out, start, end };
+}
+
+/* ================= STATE ================= */
+let currentDateISO = todayISO();
+let editingReportId = null;
+
+/* ================= HEADER DATE ================= */
+const displayDateEl = document.getElementById('displayDate');
+const dateInputEl = document.getElementById('dateInput');
+const keteranganText = document.getElementById('keteranganText');
+const toggleNoteBtn = document.getElementById('toggleNoteBtn');
+
+function refreshHeaderDate(){
+  const { text } = formatTanggalIndo(currentDateISO);
+  displayDateEl.textContent = text;
+  dateInputEl.value = currentDateISO;
+}
+dateInputEl.addEventListener('change', () => {
+  currentDateISO = dateInputEl.value || todayISO();
+  refreshHeaderDate();
+});
+toggleNoteBtn.addEventListener('click', () => {
+  keteranganText.style.display = keteranganText.style.display === 'block' ? 'none' : 'block';
+});
+refreshHeaderDate();
+
+/* ================= KOMPRESI FOTO ================= */
+function compressImageFile(file, maxDim = 1000, quality = 0.7){
+  return new Promise((resolve, reject) => {
+    if(!file || !file.type.startsWith('image/')){
+      reject(new Error('File bukan gambar.'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        let { width, height } = img;
+        if(width > maxDim || height > maxDim){
+          if(width > height){
+            height = Math.round(height * (maxDim / width));
+            width = maxDim;
+          }else{
+            width = Math.round(width * (maxDim / height));
+            height = maxDim;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => reject(new Error('Gagal membaca gambar.'));
+      img.src = e.target.result;
+    };
+    reader.onerror = () => reject(new Error('Gagal membaca file.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+/* ================= LIGHTBOX FOTO ================= */
+const photoLightbox = document.getElementById('photoLightbox');
+const photoLightboxImg = document.getElementById('photoLightboxImg');
+function openLightbox(src){
+  if(!src) return;
+  photoLightboxImg.src = src;
+  photoLightbox.classList.add('active');
+}
+photoLightbox.addEventListener('click', () => {
+  photoLightbox.classList.remove('active');
+  photoLightboxImg.src = '';
+});
+
+/* ================= TABLE LAPORAN ================= */
+const laporanBody = document.getElementById('laporanBody');
+const addRowBtn = document.getElementById('addRowBtn');
+
+function buildPhotoCell(tr, photoDataURL, readOnly){
+  const td = document.createElement('td');
+  td.className = 'photo-cell';
+  tr.dataset.photo = photoDataURL || '';
+  renderPhotoCell(td, tr, readOnly);
+  return td;
+}
+
+function renderPhotoCell(td, tr, readOnly){
+  const photo = tr.dataset.photo || '';
+  if(photo){
+    td.innerHTML = `
+      <div class="photo-thumb-wrap">
+        <img class="photo-thumb" src="${photo}">
+        ${readOnly ? '' : '<button type="button" class="photo-remove-btn" title="Hapus foto">&times;</button>'}
+      </div>
+    `;
+    td.querySelector('.photo-thumb').addEventListener('click', () => openLightbox(photo));
+    if(!readOnly){
+      td.querySelector('.photo-remove-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        tr.dataset.photo = '';
+        renderPhotoCell(td, tr, readOnly);
+      });
+    }
+  }else{
+    if(readOnly){
+      td.innerHTML = `<span style="color:var(--abu);font-size:.75rem;">-</span>`;
+      return;
+    }
+    td.innerHTML = `
+      <input type="file" accept="image/*" capture="environment" class="photo-file-input" style="display:none;">
+      <button type="button" class="photo-upload-btn">📷 Tambah Foto</button>
+    `;
+    const fileInput = td.querySelector('.photo-file-input');
+    td.querySelector('.photo-upload-btn').addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', async () => {
+      const file = fileInput.files[0];
+      if(!file) return;
+      try{
+        const dataURL = await compressImageFile(file);
+        tr.dataset.photo = dataURL;
+        renderPhotoCell(td, tr, readOnly);
+      }catch(err){
+        showToast('Gagal memproses foto. Coba file lain.');
+      }
+    });
+  }
+}
+
+/* ================= FOTO LANGSUNG DARI CATATAN (PASTE / DRAG-DROP) ================= */
+async function applyPhotoToRow(file, tr, photoTd, readOnly){
+  if(readOnly || !file) return;
+  try{
+    const dataURL = await compressImageFile(file);
+    tr.dataset.photo = dataURL;
+    renderPhotoCell(photoTd, tr, readOnly);
+    showToast('Foto ditambahkan ke baris laporan.');
+  }catch(err){
+    showToast('Gagal memproses foto. Coba file lain.');
+  }
+}
+
+function handleTextareaPaste(e, tr, photoTd, readOnly){
+  if(readOnly) return;
+  const items = e.clipboardData && e.clipboardData.items;
+  if(!items) return;
+  for(const item of items){
+    if(item.kind === 'file' && item.type.startsWith('image/')){
+      e.preventDefault();
+      const file = item.getAsFile();
+      applyPhotoToRow(file, tr, photoTd, readOnly);
+      break;
+    }
+  }
+}
+
+function handleTextareaDrop(e, tr, photoTd, readOnly){
+  if(readOnly) return;
+  const files = e.dataTransfer && e.dataTransfer.files;
+  if(!files || files.length === 0) return;
+  const imgFile = [...files].find(f => f.type.startsWith('image/'));
+  if(imgFile){
+    e.preventDefault();
+    applyPhotoToRow(imgFile, tr, photoTd, readOnly);
+  }
+}
+
+function addRow(time = '', text = '', photo = '', readOnly = false){
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td><input type="time" value="${time}" ${readOnly ? 'disabled' : ''}></td>
+    <td><textarea placeholder="Tulis aktivitas / kejadian... (bisa tempel/drag foto ke sini juga)" ${readOnly ? 'disabled' : ''}>${text}</textarea></td>
+  `;
+  const photoTd = buildPhotoCell(tr, photo, readOnly);
+  tr.appendChild(photoTd);
+
+  const delTd = document.createElement('td');
+  delTd.style.textAlign = 'center';
+  delTd.innerHTML = `<button class="row-del-btn" type="button" ${readOnly ? 'disabled' : ''}>&times;</button>`;
+  delTd.querySelector('.row-del-btn').addEventListener('click', () => {
+    if(laporanBody.children.length > 1){
+      tr.remove();
+    }else{
+      showToast('Minimal harus ada satu baris laporan.');
+    }
+  });
+  tr.appendChild(delTd);
+
+  laporanBody.appendChild(tr);
+
+  if(!readOnly){
+    const textarea = tr.querySelector('textarea');
+    textarea.addEventListener('paste', (e) => handleTextareaPaste(e, tr, photoTd, readOnly));
+    textarea.addEventListener('dragover', (e) => { e.preventDefault(); textarea.classList.add('drag-over'); });
+    textarea.addEventListener('dragleave', () => textarea.classList.remove('drag-over'));
+    textarea.addEventListener('drop', (e) => {
+      textarea.classList.remove('drag-over');
+      handleTextareaDrop(e, tr, photoTd, readOnly);
+    });
+  }
+}
+addRowBtn.addEventListener('click', () => addRow());
+addRow(); // baris awal
+
+function getTableData(){
+  const rows = [...laporanBody.querySelectorAll('tr')];
+  return rows.map(tr => ({
+    time: tr.querySelector('input[type="time"]').value,
+    text: tr.querySelector('textarea').value,
+    photo: tr.dataset.photo || ''
+  }));
+}
+function clearTable(){
+  laporanBody.innerHTML = '';
+  addRow();
+}
+function fillTable(activities, readOnly = false){
+  laporanBody.innerHTML = '';
+  if(!activities || activities.length === 0){
+    addRow('', '', '', readOnly);
+    return;
+  }
+  activities.forEach(a => addRow(a.time, a.text, a.photo || '', readOnly));
+}
+
+/* ================= SIGNATURE PAD ================= */
+class SignaturePad{
+  constructor(canvas){
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.strokes = [];
+    this.current = null;
+    this.drawing = false;
+    this._loadedImage = null;
+    this._resize();
+    window.addEventListener('resize', () => this._resize());
+    this._bindEvents();
+  }
+  _resize(){
+    const rect = this.canvas.getBoundingClientRect();
+    const ratio = window.devicePixelRatio || 1;
+    this.canvas.width = rect.width * ratio;
+    this.canvas.height = rect.height * ratio;
+    this.ctx.scale(ratio, ratio);
+    this.ctx.lineWidth = 2;
+    this.ctx.lineCap = 'round';
+    this.ctx.lineJoin = 'round';
+    this.ctx.strokeStyle = '#1f2430';
+    this._redraw();
+  }
+  _getPos(evt){
+    const rect = this.canvas.getBoundingClientRect();
+    const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+    const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+    return { x: clientX - rect.left, y: clientY - rect.top };
+  }
+  _bindEvents(){
+    const start = (e) => {
+      e.preventDefault();
+      this.drawing = true;
+      this.current = [this._getPos(e)];
+    };
+    const move = (e) => {
+      if(!this.drawing) return;
+      e.preventDefault();
+      const pos = this._getPos(e);
+      this.current.push(pos);
+      this._redraw();
+    };
+    const end = () => {
+      if(!this.drawing) return;
+      this.drawing = false;
+      if(this.current && this.current.length > 1){
+        this.strokes.push(this.current);
+      }
+      this.current = null;
+    };
+    this.canvas.addEventListener('mousedown', start);
+    this.canvas.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', end);
+    this.canvas.addEventListener('touchstart', start, { passive:false });
+    this.canvas.addEventListener('touchmove', move, { passive:false });
+    this.canvas.addEventListener('touchend', end);
+  }
+  _redraw(){
+    const rect = this.canvas.getBoundingClientRect();
+    this.ctx.clearRect(0, 0, rect.width, rect.height);
+    const allStrokes = this.current ? [...this.strokes, this.current] : this.strokes;
+    allStrokes.forEach(stroke => {
+      if(stroke.length < 2) return;
+      this.ctx.beginPath();
+      this.ctx.moveTo(stroke[0].x, stroke[0].y);
+      for(let i=1;i<stroke.length;i++){
+        this.ctx.lineTo(stroke[i].x, stroke[i].y);
+      }
+      this.ctx.stroke();
+    });
+  }
+  undo(){ this.strokes.pop(); this._redraw(); }
+  clear(){ this.strokes = []; this.current = null; this._redraw(); }
+  isEmpty(){ return this.strokes.length === 0; }
+  toDataURL(){ return this.isEmpty() ? '' : this.canvas.toDataURL('image/png'); }
+  loadFromDataURL(dataURL){
+    if(!dataURL) return;
+    const img = new Image();
+    img.onload = () => {
+      const rect = this.canvas.getBoundingClientRect();
+      this.ctx.drawImage(img, 0, 0, rect.width, rect.height);
+    };
+    img.src = dataURL;
+    this.strokes = [[{x:0,y:0},{x:0,y:0}]];
+    this._loadedImage = dataURL;
+  }
+  toDataURLSmart(){
+    if(this._loadedImage && this.strokes.length === 1 && this.strokes[0][0].x === 0){
+      return this._loadedImage;
+    }
+    return this.toDataURL();
+  }
+}
+
+const signPads = {};
+const signNameInputs = {};
+document.querySelectorAll('#signGrid .sign-box').forEach(box => {
+  const role = box.dataset.role;
+  const canvas = box.querySelector('canvas');
+  const pad = new SignaturePad(canvas);
+  signPads[role] = pad;
+  signNameInputs[role] = box.querySelector('.sign-name-input');
+  box.querySelector('[data-action="clear"]').addEventListener('click', () => {
+    pad.clear();
+    pad._loadedImage = null;
+  });
+  box.querySelector('[data-action="undo"]').addEventListener('click', () => {
+    pad.undo();
+    pad._loadedImage = null;
+  });
+});
+
+function normalizeSignature(sig){
+  if(!sig) return { name: '', image: '' };
+  if(typeof sig === 'string') return { name: '', image: sig };
+  return { name: sig.name || '', image: sig.image || '' };
+}
+
+function clearAllSignatures(){
+  Object.values(signPads).forEach(p => { p.clear(); p._loadedImage = null; });
+  Object.values(signNameInputs).forEach(inp => { if(inp) inp.value = ''; });
+}
+function getAllSignatures(){
+  const out = {};
+  Object.entries(signPads).forEach(([role, pad]) => {
+    out[role] = {
+      name: (signNameInputs[role] && signNameInputs[role].value.trim()) || '',
+      image: pad.toDataURLSmart()
+    };
+  });
+  return out;
+}
+function loadSignatures(sigObj, readOnly = false){
+  Object.entries(signPads).forEach(([role, pad]) => {
+    pad.clear();
+    pad._loadedImage = null;
+    const norm = normalizeSignature(sigObj && sigObj[role]);
+    if(signNameInputs[role]){
+      signNameInputs[role].value = norm.name;
+      signNameInputs[role].disabled = readOnly;
+    }
+    if(norm.image){
+      pad.loadFromDataURL(norm.image);
+    }
+  });
+  document.querySelectorAll('#signGrid .sign-btns button').forEach(btn => {
+    btn.disabled = readOnly;
+  });
+}
+
+/* ================= SIMPAN ================= */
+const saveBtn = document.getElementById('saveBtn');
+const ptNameEl = document.getElementById('ptName');
+
+function resetForm(){
+  clearTable();
+  clearAllSignatures();
+  keteranganText.value = '';
+  keteranganText.style.display = 'none';
+  currentDateISO = todayISO();
+  refreshHeaderDate();
+  editingReportId = null;
+  setFormEditable(true);
+  document.getElementById('readonlyBanner').style.display = 'none';
+}
+
+function setFormEditable(editable){
+  laporanBody.querySelectorAll('input,textarea,button').forEach(el => el.disabled = !editable);
+  document.querySelectorAll('#signGrid .sign-btns button').forEach(btn => btn.disabled = !editable);
+  addRowBtn.style.display = editable ? '' : 'none';
+  saveBtn.style.display = editable ? '' : 'none';
+}
+
+saveBtn.addEventListener('click', async () => {
+  const activities = getTableData().filter(a => a.time || a.text.trim() || a.photo);
+  if(activities.length === 0){
+    showToast('Isi minimal satu baris laporan sebelum menyimpan.');
+    return;
+  }
+  const signatures = getAllSignatures();
+  const { hari } = formatTanggalIndo(currentDateISO);
+
+  const payload = {
+    id: editingReportId || '',
+    date: currentDateISO,
+    hari,
+    ptName: ptNameEl.textContent.trim(),
+    keterangan: keteranganText.value,
+    activities,
+    signatures
+  };
+
+  saveBtn.disabled = true;
+  try{
+    const result = await apiSave(payload);
+    if(result.ok){
+      showToast(result.mode === 'update' ? 'Laporan berhasil diperbarui.' : 'Laporan berhasil disimpan.');
+      resetForm();
+    }else{
+      showToast(result.error || 'Gagal menyimpan laporan.');
+    }
+  }catch(e){
+    showToast('Terjadi kesalahan saat menyimpan.');
+  }finally{
+    saveBtn.disabled = false;
+  }
+});
+
+/* ================= CETAK ================= */
+document.getElementById('printBtn').addEventListener('click', () => {
+  window.print();
+});
+
+/* ================= HISTORY MODAL ================= */
+const historyModal = document.getElementById('historyModal');
+const historyBody = document.getElementById('historyBody');
+const emptyState = document.getElementById('emptyState');
+const filterStart = document.getElementById('filterStart');
+const filterEnd = document.getElementById('filterEnd');
+const filterKeyword = document.getElementById('filterKeyword');
+
+document.getElementById('openHistoryBtn').addEventListener('click', () => {
+  filterStart.value = '';
+  filterEnd.value = '';
+  filterKeyword.value = '';
+  const anchorEl = document.getElementById('printAnchorDate');
+  if(anchorEl && !anchorEl.value) anchorEl.value = todayISO();
+  renderHistory();
+  historyModal.classList.add('active');
+});
+document.getElementById('closeHistoryBtn').addEventListener('click', () => {
+  historyModal.classList.remove('active');
+});
+historyModal.addEventListener('click', (e) => {
+  if(e.target === historyModal) historyModal.classList.remove('active');
+});
+
+document.getElementById('filterSearchBtn').addEventListener('click', () => {
+  renderHistory({ start: filterStart.value, end: filterEnd.value, q: filterKeyword.value.trim() });
+});
+filterKeyword.addEventListener('keydown', (e) => {
+  if(e.key === 'Enter'){
+    renderHistory({ start: filterStart.value, end: filterEnd.value, q: filterKeyword.value.trim() });
+  }
+});
+document.getElementById('filterResetBtn').addEventListener('click', () => {
+  filterStart.value = '';
+  filterEnd.value = '';
+  filterKeyword.value = '';
+  renderHistory();
+});
+
+function highlightKeyword(text, keyword){
+  const safe = (text || '').replace(/</g,'&lt;');
+  if(!keyword) return safe;
+  const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return safe.replace(new RegExp('(' + escaped + ')', 'ig'), '<mark>$1</mark>');
+}
+
+async function renderHistory(filters = {}){
+  historyBody.innerHTML = '';
+  emptyState.style.display = 'none';
+  let result;
+  try{
+    result = await apiList(filters);
+  }catch(e){
+    showToast('Gagal memuat daftar laporan.');
+    return;
+  }
+  if(!result.ok){
+    showToast(result.error || 'Gagal memuat daftar laporan.');
+    return;
+  }
+  const data = result.data || [];
+  const hasFilter = filters.start || filters.end || filters.q;
+  if(data.length === 0){
+    emptyState.style.display = 'block';
+    emptyState.textContent = hasFilter
+      ? 'Tidak ada laporan yang cocok dengan pencarian tersebut.'
+      : 'Belum ada laporan tersimpan.';
+    return;
+  }
+  data.forEach(r => {
+    const tr = document.createElement('tr');
+    const snippet = r.snippet ? highlightKeyword(r.snippet, filters.q || '') : '-';
+    tr.innerHTML = `
+      <td>${r.date}</td>
+      <td>${r.hari}</td>
+      <td>${r.jumlah}</td>
+      <td style="max-width:220px;font-size:.8rem;color:var(--abu);">${snippet}</td>
+      <td><span class="status-pill ${r.isToday ? 'status-today' : 'status-done'}">${r.statusLabel}</span></td>
+    `;
+    tr.addEventListener('click', () => openReport(r.id));
+    historyBody.appendChild(tr);
+  });
+}
+
+/* ================= VIEW / EDIT REPORT ================= */
+const viewModal = document.getElementById('viewModal');
+const viewContent = document.getElementById('viewContent');
+const viewTitle = document.getElementById('viewTitle');
+
+document.getElementById('closeViewBtn').addEventListener('click', () => {
+  viewModal.classList.remove('active');
+});
+viewModal.addEventListener('click', (e) => {
+  if(e.target === viewModal) viewModal.classList.remove('active');
+});
+
+async function openReport(id){
+  let result;
+  try{
+    result = await apiGet(id);
+  }catch(e){
+    showToast('Gagal memuat laporan.');
+    return;
+  }
+  if(!result.ok){
+    showToast(result.error || 'Laporan tidak ditemukan.');
+    return;
+  }
+  const report = result.data;
+
+  if(report.isToday){
+    historyModal.classList.remove('active');
+    ptNameEl.textContent = report.ptName || ptNameEl.textContent;
+    currentDateISO = report.date;
+    refreshHeaderDate();
+    fillTable(report.activities, false);
+    loadSignatures(report.signatures, false);
+    keteranganText.value = report.keterangan || '';
+    keteranganText.style.display = report.keterangan ? 'block' : 'none';
+    editingReportId = report.id;
+    setFormEditable(true);
+    document.getElementById('readonlyBanner').style.display = 'none';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast('Laporan hari ini dimuat, dapat diedit dan disimpan kembali.');
+  }else{
+    const { text } = formatTanggalIndo(report.date);
+    viewTitle.textContent = `Detail Laporan - ${text}`;
+    let rowsHtml = report.activities.map(a => `
+      <tr>
+        <td style="width:90px;">${a.time || '-'}</td>
+        <td>${(a.text||'').replace(/</g,'&lt;')}</td>
+        <td style="width:70px;text-align:center;">${a.photo ? `<img class="activity-photo" src="${a.photo}" onclick="openLightbox('${a.photo.replace(/'/g,"\\'")}')">` : '-'}</td>
+      </tr>
+    `).join('');
+    viewContent.innerHTML = `
+      <div class="readonly-banner">Laporan ini bersifat Read Only (bukan laporan hari ini).</div>
+      <p><strong>PT:</strong> ${report.ptName || '-'}<br>
+      <strong>Tanggal:</strong> ${text}</p>
+      <table class="laporan-table">
+        <thead><tr><th>Waktu</th><th>Isi Laporan</th><th>Foto</th></tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+      <h3 style="color:var(--biru);margin-top:16px;">Tanda Tangan</h3>
+      <div class="view-signs">
+        ${['resepsionis1','security','resepsionis2'].map(role => {
+          const s = normalizeSignature(report.signatures[role]);
+          const label = role === 'resepsionis1' ? 'Resepsionis 1' : (role === 'security' ? 'Security' : 'Resepsionis 2');
+          return `<div>${s.image ? `<img src="${s.image}">` : '<div style="height:110px;"></div>'}<div class="lbl">${label}${s.name ? ' — ' + (s.name||'').replace(/</g,'&lt;') : ''}</div></div>`;
+        }).join('')}
+      </div>
+      <div style="text-align:center;margin-top:18px;">
+        <button class="btn btn-outline" id="printViewBtn" type="button">🖨️ Cetak Laporan Ini</button>
+      </div>
+    `;
+    viewModal.classList.add('active');
+    document.getElementById('printViewBtn').addEventListener('click', () => {
+      printSpecificReport(report);
+    });
+  }
+}
+
+/* ================= CETAK: HELPER ================= */
+function buildSignsHtml(signatures){
+  const roles = [
+    { key: 'resepsionis1', label: 'Resepsionis 1' },
+    { key: 'security', label: 'Security' },
+    { key: 'resepsionis2', label: 'Resepsionis 2' }
+  ];
+  return `<div class="signs">` + roles.map(r => {
+    const s = normalizeSignature(signatures[r.key]);
+    return `<div>${s.image ? `<img src="${s.image}">` : ''}<div>${r.label}</div><div class="sign-name">${(s.name || '-').replace(/</g,'&lt;')}</div></div>`;
+  }).join('') + `</div>`;
+}
+
+function buildReportSectionHtml(report){
+  const { text } = formatTanggalIndo(report.date);
+  const rowsHtml = report.activities.map(a => `
+    <tr>
+      <td style="border:1px solid #999;padding:6px;width:90px;">${a.time || '-'}</td>
+      <td style="border:1px solid #999;padding:6px;">${(a.text||'').replace(/</g,'&lt;')}</td>
+      <td style="border:1px solid #999;padding:6px;width:80px;text-align:center;">${a.photo ? `<img src="${a.photo}" style="width:60px;height:60px;object-fit:cover;border-radius:4px;">` : '-'}</td>
+    </tr>
+  `).join('');
+  return `
+    <div class="report-section">
+      <h2>${text}</h2>
+      <table><thead><tr><th>Waktu</th><th>Isi Laporan</th><th>Foto</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+      ${buildSignsHtml(report.signatures)}
+    </div>
+  `;
+}
+
+const PRINT_STYLE = `
+  body{font-family:Arial, sans-serif; padding:20px; color:#1f2430;}
+  h1{color:#1f3a63; border-bottom:3px solid #C8102E; padding-bottom:8px;}
+  h2{color:#1f3a63; margin-top:26px; border-bottom:1px solid #ccc; padding-bottom:4px; font-size:1rem;}
+  table{width:100%; border-collapse:collapse; margin-top:10px;}
+  th{background:#1f3a63; color:#fff; padding:8px; text-align:left;}
+  .signs{display:flex; gap:14px; margin-top:14px;}
+  .signs div{flex:1; text-align:center; border:1px solid #999; padding:8px;}
+  .signs img{width:100%; height:90px; object-fit:contain;}
+  .sign-name{font-size:.8rem; margin-top:4px; font-weight:600;}
+  .report-section{break-inside:avoid; margin-bottom:10px;}
+  .report-section + .report-section{ page-break-before: always; }
+  @page{ size:A4; margin:14mm; }
+`;
+
+function printSpecificReport(report){
+  const win = window.open('', '_blank');
+  win.document.write(`
+    <html><head><title>Laporan ${report.date}</title>
+    <style>${PRINT_STYLE}</style>
+    </head><body>
+      <h1>${report.ptName || 'PT. NAMA PERUSAHAAN'}</h1>
+      <p><strong>Laporan Serah Terima Tugas</strong></p>
+      ${buildReportSectionHtml(report)}
+    </body></html>
+  `);
+  win.document.close();
+  setTimeout(() => win.print(), 400);
+}
+
+function printRangeReports(reports, periodLabel, ptName){
+  if(!reports || reports.length === 0){
+    showToast('Tidak ada laporan pada periode tersebut untuk dicetak.');
+    return;
+  }
+  const win = window.open('', '_blank');
+  const sectionsHtml = reports.map(r => buildReportSectionHtml(r)).join('');
+  win.document.write(`
+    <html><head><title>Laporan ${periodLabel}</title>
+    <style>${PRINT_STYLE}</style>
+    </head><body>
+      <h1>${ptName || 'PT. NAMA PERUSAHAAN'}</h1>
+      <p><strong>Laporan Serah Terima Tugas — ${periodLabel}</strong> (${reports.length} laporan)</p>
+      ${sectionsHtml}
+    </body></html>
+  `);
+  win.document.close();
+  setTimeout(() => win.print(), 400);
+}
+
+/* ================= CETAK BERDASARKAN PERIODE ================= */
+function toISO(d){
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const day = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+function getPeriodRange(type, anchorISO){
+  const [y,m,d] = anchorISO.split('-').map(Number);
+  const anchor = new Date(y, m-1, d);
+
+  if(type === 'harian'){
+    return { start: anchorISO, end: anchorISO, label: formatTanggalIndo(anchorISO).text };
+  }
+  if(type === 'mingguan'){
+    const dow = anchor.getDay();
+    const diffToMonday = (dow === 0) ? -6 : (1 - dow);
+    const monday = new Date(anchor);
+    monday.setDate(anchor.getDate() + diffToMonday);
+    const sunday = new Date(monday);
+    sunday.setDate(monday.getDate() + 6);
+    const startISO = toISO(monday);
+    const endISO = toISO(sunday);
+    return { start: startISO, end: endISO, label: `Minggu ${formatTanggalIndo(startISO).text} s/d ${formatTanggalIndo(endISO).text}` };
+  }
+  if(type === 'bulanan'){
+    const first = new Date(y, m-1, 1);
+    const last = new Date(y, m, 0);
+    const startISO = toISO(first);
+    const endISO = toISO(last);
+    return { start: startISO, end: endISO, label: `${BULAN[m-1]} ${y}` };
+  }
+  const first = new Date(y, 0, 1);
+  const last = new Date(y, 11, 31);
+  return { start: toISO(first), end: toISO(last), label: `Tahun ${y}` };
+}
+
+const printPeriodBtn = document.getElementById('printPeriodBtn');
+const printPeriodType = document.getElementById('printPeriodType');
+const printAnchorDate = document.getElementById('printAnchorDate');
+
+printPeriodBtn.addEventListener('click', async () => {
+  const anchorISO = printAnchorDate.value || todayISO();
+  const type = printPeriodType.value;
+  const { start, end, label } = getPeriodRange(type, anchorISO);
+
+  printPeriodBtn.disabled = true;
+  try{
+    const result = await apiRange(start, end);
+    if(!result.ok){
+      showToast(result.error || 'Gagal mengambil data periode.');
+      return;
+    }
+    printRangeReports(result.data, label, ptNameEl.textContent.trim());
+  }catch(e){
+    showToast('Terjadi kesalahan saat menyiapkan cetakan.');
+  }finally{
+    printPeriodBtn.disabled = false;
+  }
+});
+
+/* ================= INIT ================= */
+resetForm();
+</script>
+</body>
+</html>
